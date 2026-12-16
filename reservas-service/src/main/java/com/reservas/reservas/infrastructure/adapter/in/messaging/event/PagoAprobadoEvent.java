@@ -1,4 +1,8 @@
 package com.reservas.reservas.infrastructure.adapter.in.messaging.event;
 
-public class PagoAprobadoEvent {
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record PagoAprobadoEvent(Long reservaId, Long pagoId) {
 }
+

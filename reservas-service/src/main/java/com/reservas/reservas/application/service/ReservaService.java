@@ -119,6 +119,32 @@ public class ReservaService implements ReservaUseCase {
         return reservaRepositoryPort.listarReservasPorProfesionalId(profesionalId);
     }
 
+    @Override
+    @Transactional
+    public Reserva confirmarPorPago(Long reservaId) {
+        Reserva reserva = reservaRepositoryPort.buscarReservaPorId(reservaId)
+                .orElseThrow(() -> new ReservaNoEncontradaException(reservaId));
+
+        if(reserva.getEstado() != EstadoReserva.PENDIENTE){
+            return reserva;
+        }
+
+        return cambiarEstado(reserva, EstadoReserva.CONFIRMADA);
+    }
+
+    @Override
+    @Transactional
+    public Reserva rechazarPorPago(Long reservaId, String motivo) {
+        Reserva reserva = reservaRepositoryPort.buscarReservaPorId(reservaId)
+                .orElseThrow(() -> new ReservaNoEncontradaException(reservaId));
+
+        if (reserva.getEstado() != EstadoReserva.PENDIENTE) {
+            return reserva;
+        }
+
+        return cambiarEstado(reserva, EstadoReserva.RECHAZADA);
+    }
+
     private void validarParticipante(Reserva reserva, Long usuarioId) {
         boolean esCliente = reserva.getClienteId().equals(usuarioId);
         boolean esProfesional = reserva.getProfesionalId().equals(usuarioId);

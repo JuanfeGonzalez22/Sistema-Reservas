@@ -23,4 +23,8 @@ public interface ReservaUseCase {
     List<Reserva> listarReservaPorCliente(Long clienteId);
 
     List<Reserva> listarReservaPorProfesional(Long profesionalId);
+
+    Reserva confirmarPorPago(Long reservaId);
+
+    Reserva rechazarPorPago(Long reservaId, String motivo);
 }
