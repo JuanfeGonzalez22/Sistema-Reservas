@@ -1,2 +1,6 @@
 test-concurrencia.sh
 .idea/
+
+# Variables de entorno: nunca se commitean, solo la plantilla
+.env
+!.env.example
