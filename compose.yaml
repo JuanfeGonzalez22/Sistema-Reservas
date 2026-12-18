@@ -1,9 +1,163 @@
+x-postgres: &postgres
+  image: postgres:18
+  environment:
+    POSTGRES_DB: mydatabase
+    POSTGRES_USER: myuser
+    POSTGRES_PASSWORD: secret
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U myuser -d mydatabase"]
+    interval: 5s
+    timeout: 5s
+    retries: 10
+
 services:
+
+  # ============ Infraestructura ============
+
   rabbitmq:
-    image: 'rabbitmq:4-management'
+    image: rabbitmq:4-management
     environment:
-      - 'RABBITMQ_DEFAULT_USER=myuser'
-      - 'RABBITMQ_DEFAULT_PASS=secret'
+      RABBITMQ_DEFAULT_USER: myuser
+      RABBITMQ_DEFAULT_PASS: secret
     ports:
       - '5672:5672'
       - '15672:15672'
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  auth-db:
+    <<: *postgres
+    volumes:
+      - auth-data:/var/lib/postgresql
+
+  usuarios-db:
+    <<: *postgres
+    volumes:
+      - usuarios-data:/var/lib/postgresql
+
+  reservas-db:
+    <<: *postgres
+    volumes:
+      - reservas-data:/var/lib/postgresql
+
+  pagos-db:
+    <<: *postgres
+    volumes:
+      - pagos-data:/var/lib/postgresql
+
+  notificaciones-db:
+    <<: *postgres
+    volumes:
+      - notificaciones-data:/var/lib/postgresql
+
+  # ============ Servicios ============
+
+  auth-service:
+    build: ./auth-service
+    image: auth-service
+    environment:
+      SPRING_DOCKER_COMPOSE_ENABLED: "false"
+      DB_URL: jdbc:postgresql://auth-db:5432/mydatabase
+      DB_USERNAME: myuser
+      DB_PASSWORD: secret
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    depends_on:
+      auth-db:
+        condition: service_healthy
+
+  usuarios-service:
+    build: ./usuarios-service
+    image: usuarios-service
+    environment:
+      SPRING_DOCKER_COMPOSE_ENABLED: "false"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://usuarios-db:5432/mydatabase
+      SPRING_DATASOURCE_USERNAME: myuser
+      SPRING_DATASOURCE_PASSWORD: secret
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      usuarios-db:
+        condition: service_healthy
+
+  pagos-service:
+    build: ./pagos-service
+    image: pagos-service
+    environment:
+      SPRING_DOCKER_COMPOSE_ENABLED: "false"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://pagos-db:5432/mydatabase
+      SPRING_DATASOURCE_USERNAME: myuser
+      SPRING_DATASOURCE_PASSWORD: secret
+      SPRING_RABBITMQ_HOST: rabbitmq
+    depends_on:
+      pagos-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  notificaciones-service:
+    build: ./notificaciones-service
+    image: notificaciones-service
+    environment:
+      SPRING_DOCKER_COMPOSE_ENABLED: "false"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://notificaciones-db:5432/mydatabase
+      SPRING_DATASOURCE_USERNAME: myuser
+      SPRING_DATASOURCE_PASSWORD: secret
+      SPRING_RABBITMQ_HOST: rabbitmq
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      notificaciones-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  reservas-service:
+    build: ./reservas-service
+    image: reservas-service
+    environment:
+      SPRING_DOCKER_COMPOSE_ENABLED: "false"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://reservas-db:5432/mydatabase
+      SPRING_DATASOURCE_USERNAME: myuser
+      SPRING_DATASOURCE_PASSWORD: secret
+      SPRING_RABBITMQ_HOST: rabbitmq
+      USUARIOS_SERVICE_URL: http://usuarios-service:8082
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      reservas-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      pagos-service:
+        condition: service_started
+      usuarios-service:
+        condition: service_started
+
+  api-gateway:
+    build: ./api-gateway
+    image: api-gateway
+    ports:
+      - '8080:8080'
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      AUTH_SERVICE_URL: http://auth-service:8081
+      USUARIOS_SERVICE_URL: http://usuarios-service:8082
+      RESERVAS_SERVICE_URL: http://reservas-service:8083
+      PAGOS_SERVICE_URL: http://pagos-service:8084
+      NOTIFICACIONES_SERVICE_URL: http://notificaciones-service:8085
+    depends_on:
+      - auth-service
+      - usuarios-service
+      - reservas-service
+      - pagos-service
+      - notificaciones-service
+
+volumes:
+  auth-data:
+  usuarios-data:
+  reservas-data:
+  pagos-data:
+  notificaciones-data:
