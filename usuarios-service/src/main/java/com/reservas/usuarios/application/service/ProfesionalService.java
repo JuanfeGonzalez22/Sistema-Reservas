@@ -20,7 +20,7 @@ public class ProfesionalService  implements ProfesionalUseCase {
     @Override
     public Profesional crearPerfil(Long usuarioId, String especialidad, String horarioTrabajo, BigDecimal tarifa) {
         if (profesionalRepositoryPort.existePorId(usuarioId)) {
-            throw new ProfesionalNoEncontradoException(usuarioId);
+            throw new IllegalStateException("Ya existe un perfil de profesional para este usuario");
         }
         Profesional profesional = new Profesional(usuarioId, especialidad, horarioTrabajo,tarifa );
         return profesionalRepositoryPort.guardar(profesional);

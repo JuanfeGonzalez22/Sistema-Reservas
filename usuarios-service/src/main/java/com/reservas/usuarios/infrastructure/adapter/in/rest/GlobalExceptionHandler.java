@@ -1,5 +1,6 @@
 package com.reservas.usuarios.infrastructure.adapter.in.rest;
 
+import com.reservas.usuarios.domain.exception.ClienteNoEncontradoException;
 import com.reservas.usuarios.domain.exception.ProfesionalNoEncontradoException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,8 +26,14 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(IllegalStateException.class)
-    public ResponseEntity<Map<String, String>> handlerEstadoInvalido(IllegalArgumentException ex) {
+    public ResponseEntity<Map<String, String>> handlerEstadoInvalido(IllegalStateException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", ex.getMessage()));
+    }
+
+    @ExceptionHandler(ClienteNoEncontradoException.class)
+    public ResponseEntity<Map<String, String>> handlerClienteNoEncontrado(ClienteNoEncontradoException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(Map.of("error", ex.getMessage()));
     }
 }

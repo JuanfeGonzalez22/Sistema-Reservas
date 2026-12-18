@@ -1,5 +1,6 @@
 package com.reservas.usuarios.application.service;
 
+import com.reservas.usuarios.domain.exception.ClienteNoEncontradoException;
 import com.reservas.usuarios.domain.model.Cliente;
 import com.reservas.usuarios.domain.port.in.ClienteUseCase;
 import com.reservas.usuarios.domain.port.out.ClienteRepositoryPort;
@@ -17,7 +18,7 @@ public class ClienteService implements ClienteUseCase {
     @Override
     public Cliente crearPerfil(Long usuarioId, String telefono, String direccion) {
         if(clienteRepositoryPort.existePorId(usuarioId)) {
-            throw new RuntimeException("El usuario ya existe");
+            throw new IllegalStateException("Ya un perfil con esta información existe");
         }
         Cliente cliente = new Cliente(usuarioId, telefono, direccion);
         return clienteRepositoryPort.guardar(cliente);
@@ -26,7 +27,7 @@ public class ClienteService implements ClienteUseCase {
     @Override
     public Cliente obtenerPerfil(Long usuarioId) {
         return clienteRepositoryPort.obtenerPorId(usuarioId)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+                .orElseThrow(() -> new ClienteNoEncontradoException(usuarioId));
     }
 
     @Override
